@@ -191,12 +191,15 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.screen = screenPicker
 		return a, nil
 	case unauthorizedMsg:
+		a.s.client.ClearCredentials()
 		a.s.config.ClearCredentials()
 		_ = a.s.config.Save()
 		a.showLogin("Your session has expired or the client secret is invalid. Please log in again.")
 		return a, a.login.Init()
 	case logoutMsg:
-		client := a.s.client
+		// the session is ended in the background using a copy of the client, as the credentials are removed now
+		client := a.s.client.Clone()
+		a.s.client.ClearCredentials()
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
 			defer cancel()
@@ -241,6 +244,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (a *App) handleDashboards(msg dashboardsMsg) tea.Cmd {
 	if msg.err != nil {
 		if errors.Is(msg.err, api.ErrUnauthorized) {
+			a.s.client.ClearCredentials()
 			a.s.config.ClearCredentials()
 			_ = a.s.config.Save()
 			a.showLogin("Your session has expired or the client secret is invalid. Please log in again.")

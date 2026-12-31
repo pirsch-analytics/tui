@@ -129,3 +129,35 @@ func TestFormat(t *testing.T) {
 		}
 	}
 }
+
+func TestFunnelStepDescription(t *testing.T) {
+	description := FunnelStepDescription(map[string]any{
+		"path":       []any{"/", "/pricing"},
+		"event_name": []any{"Sign Up"},
+		"tags":       map[string]any{"author": "John"},
+		"platform":   "mobile",
+	})
+	expected := []string{"Event is Sign Up", "Page is /, /pricing", "Platform is Mobile", "Tag author is John"}
+
+	if len(description) != len(expected) {
+		t.Fatalf("unexpected description: %v", description)
+	}
+
+	for i := range expected {
+		if description[i] != expected[i] {
+			t.Fatalf("expected %q, got %q", expected[i], description[i])
+		}
+	}
+}
+
+func TestFieldUnmarshal(t *testing.T) {
+	var fields []api.Field
+
+	if err := json.Unmarshal([]byte(`["path",{"name":"tag_value","key":"author"}]`), &fields); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(fields) != 2 || fields[0].Name != "path" || fields[1].Name != "tag_value" || fields[1].Key != "author" {
+		t.Fatalf("unexpected fields: %+v", fields)
+	}
+}

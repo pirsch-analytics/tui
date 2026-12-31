@@ -110,6 +110,21 @@ func TestIntegration(t *testing.T) {
 		}
 	}
 
+	funnels, err := s.Funnels(ctx)
+
+	if err != nil {
+		t.Fatalf("funnels: %v", err)
+	}
+
+	for _, funnel := range funnels {
+		cf := f.Copy()
+		cf.Compare = ComparePrevious
+
+		if _, err := s.Funnel(ctx, cf, funnel); err != nil {
+			t.Fatalf("funnel %s: %v", funnel.Name, err)
+		}
+	}
+
 	f.SetField("path", "/", "")
 
 	if _, err := s.Overview(ctx, f); err != nil {

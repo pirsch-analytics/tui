@@ -67,6 +67,7 @@ type mainModel struct {
 	details        []*detailView
 	sessions       *sessionsView
 	journey        *journeyView
+	funnels        *funnelsView
 	activeVisitors int
 	activeLoaded   bool
 	multiple       bool
@@ -90,6 +91,7 @@ func newMainModel(s *shared, dashboard api.Dashboard, multiple bool) *mainModel 
 	m.dash = newDashboardView(m)
 	m.sessions = newSessionsView(m)
 	m.journey = newJourneyView(m)
+	m.funnels = newFunnelsView(m)
 	return m
 }
 
@@ -152,6 +154,8 @@ func (m *mainModel) reloadView() tea.Cmd {
 		cmds = append(cmds, m.sessions.ensure())
 	case viewJourney:
 		cmds = append(cmds, m.journey.ensure())
+	case viewFunnels:
+		cmds = append(cmds, m.funnels.ensure())
 	}
 
 	return tea.Batch(cmds...)
@@ -211,6 +215,10 @@ func (m *mainModel) inputFocused() bool {
 		return m.details[len(m.details)-1].searching
 	}
 
+	if m.view == viewFunnels {
+		return m.funnels.searching
+	}
+
 	return false
 }
 
@@ -236,6 +244,11 @@ func (m *mainModel) Update(msg tea.Msg) tea.Cmd {
 
 		if msg.err != nil {
 			return m.handleError(msg.err)
+		}
+
+		// load the statistics of the selected funnel once the funnels have been loaded
+		if msg.key == funnelsKey && m.view == viewFunnels {
+			return m.funnels.ensure()
 		}
 
 		return nil
@@ -308,6 +321,8 @@ func (m *mainModel) Update(msg tea.Msg) tea.Cmd {
 		return m.sessions.Update(msg)
 	case viewJourney:
 		return m.journey.Update(msg)
+	case viewFunnels:
+		return m.funnels.Update(msg)
 	}
 
 	return nil
@@ -404,7 +419,7 @@ func (m *mainModel) View() string {
 	case viewJourney:
 		content = m.journey.View(m.s.width, height)
 	case viewFunnels:
-		content = m.funnelsView(m.s.width, height)
+		content = m.funnels.View(m.s.width, height)
 	}
 
 	content = lipgloss.NewStyle().Width(m.s.width).Height(height).MaxHeight(height).Render(content)
@@ -485,6 +500,8 @@ func (m *mainModel) footerView() string {
 		help = m.sessions.help()
 	case viewJourney:
 		help = m.journey.help()
+	case viewFunnels:
+		help = m.funnels.help()
 	default:
 		help = keyHelp(t, "1-4", "views", "?", "help", "q", "quit")
 	}
@@ -494,19 +511,6 @@ func (m *mainModel) footerView() string {
 	}
 
 	return truncate(" "+help, m.s.width)
-}
-
-func (m *mainModel) funnelsView(width, height int) string {
-	t := m.s.theme
-	content := lipgloss.JoinVertical(lipgloss.Center,
-		t.Title.Render("Funnels"),
-		"",
-		t.Muted.Render("Funnels are not available in the terminal yet."),
-		t.Muted.Render("API version 2 calculates funnels, but doesn't list the funnels stored on the dashboard."),
-		"",
-		t.Muted.Render("Coming soon."),
-	)
-	return centered(width, height, content)
 }
 
 // spaceBetween renders left and right aligned text on a single line.

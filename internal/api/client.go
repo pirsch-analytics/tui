@@ -138,6 +138,18 @@ func (c *Client) SetSession(session string) {
 	c.secret = ""
 }
 
+// ClearCredentials removes the client secret and session token.
+func (c *Client) ClearCredentials() {
+	c.secret = ""
+	c.session = ""
+}
+
+// Clone returns a copy of the client with the same credentials.
+func (c *Client) Clone() *Client {
+	clone := *c
+	return &clone
+}
+
 // Secret returns the client secret.
 func (c *Client) Secret() string {
 	return c.secret
@@ -154,13 +166,14 @@ func (c *Client) IsUser() bool {
 }
 
 // Login logs in using the email and password and stores the session token.
+// Existing credentials are not sent, as the login must not be authenticated using a client secret.
 func (c *Client) Login(ctx context.Context, email, password string, stayLoggedIn bool) (*Session, error) {
 	body := map[string]any{
 		"email":          strings.TrimSpace(email),
 		"password":       password,
 		"stay_logged_in": stayLoggedIn,
 	}
-	req, err := c.newRequest(ctx, http.MethodPost, "/auth/login", body)
+	req, err := c.newRequestWithCredentials(ctx, http.MethodPost, "/auth/login", body, false)
 
 	if err != nil {
 		return nil, err
@@ -240,6 +253,17 @@ func (c *Client) Goals(ctx context.Context, dashboardID string) ([]Goal, error) 
 	return goals, nil
 }
 
+// Funnels returns the funnels stored on a dashboard (empty without Pirsch Plus).
+func (c *Client) Funnels(ctx context.Context, dashboardID string) ([]FunnelDefinition, error) {
+	var funnels []FunnelDefinition
+
+	if err := c.do(ctx, http.MethodGet, "/dashboards/"+url.PathEscape(dashboardID)+"/funnels", nil, &funnels); err != nil {
+		return nil, err
+	}
+
+	return funnels, nil
+}
+
 // Report runs a report for a dashboard.
 func (c *Client) Report(ctx context.Context, dashboardID string, req *ReportRequest) (*ReportResponse, error) {
 	var resp ReportResponse
@@ -300,6 +324,10 @@ func (c *Client) do(ctx context.Context, method, path string, body, result any) 
 }
 
 func (c *Client) newRequest(ctx context.Context, method, path string, body any) (*http.Request, error) {
+	return c.newRequestWithCredentials(ctx, method, path, body, true)
+}
+
+func (c *Client) newRequestWithCredentials(ctx context.Context, method, path string, body any, credentials bool) (*http.Request, error) {
 	var reader io.Reader
 
 	if body != nil {
@@ -325,13 +353,13 @@ func (c *Client) newRequest(ctx context.Context, method, path string, body any) 
 		req.Header.Set("Content-Type", "application/json")
 	}
 
-	if c.secret != "" {
+	if credentials && c.secret != "" {
 		req.Header.Set("Authorization", "Bearer "+c.secret)
 	} else {
 		// requests authenticated using the session cookie must be sent from a first-party origin
 		req.Header.Set("Origin", c.origin)
 
-		if c.session != "" {
+		if credentials && c.session != "" {
 			req.AddCookie(&http.Cookie{Name: SessionCookieName, Value: c.session})
 		}
 	}

@@ -24,12 +24,13 @@ The TUI is built with [Bubble Tea](https://github.com/charmbracelet/bubbletea), 
 * Drill-downs: browser and OS versions, referrer URLs, event metadata, and tag values
 * Sessions with all page views and events (timeline) and their metadata
 * Visitor journey, starting at the entry pages or backwards from the exit pages
+* Funnels stored on the dashboard with the conversion rate, visitors, and drop-off of each step (requires Pirsch Plus)
 * Filter by clicking an entry, or add filters manually with suggestions (is, is not, contains, ...)
 * All periods of the dashboard (live, today, past 7 days, ...), custom ranges, and moving the period back and forth
 * Comparison to the previous period or the previous year
 * The colors and themes of the dashboard (light, dark, and colorblind-friendly)
 
-Funnels aren't available yet, as API version 2 doesn't list the funnels stored on the dashboard. The Google Search Console keywords aren't available either, as they are not part of API version 2.
+Funnels can't be created or edited in the TUI. Use the dashboard to manage them. The Google Search Console keywords aren't available, as they are not part of API version 2.
 
 ## Installation
 
@@ -60,7 +61,7 @@ pirsch-tui
 You can log in in two ways. Press `ctrl+t` (or `←`/`→` on the tabs at the top of the form) to switch between them.
 
 * **Email & Password:** log in as a user with the same credentials you use for the dashboard. You will have access to all dashboards, just like on the dashboard.
-* **Client Secret:** enter the secret (`prsh_...`) of an API client. Clients can be created in the account, team, or dashboard settings (API version 2) and have access to all dashboards of their level. The client needs the `statistics:r` permission (the `viewer` role is sufficient) and `goals:r` to show conversion goals.
+* **Client Secret:** enter the secret (`prsh_...`) of an API client. Clients can be created in the account, team, or dashboard settings (API version 2) and have access to all dashboards of their level. The client needs the `statistics:r` permission (the `viewer` role is sufficient), `goals:r` to show conversion goals, and `funnels:r` to show funnels.
 
 If you check *Stay logged in*, the session or client secret is stored in the configuration file (only readable by your user), so that you don't have to log in again the next time you start the TUI. Log out using `ctrl+l` or by running `pirsch-tui -logout`.
 
@@ -120,6 +121,17 @@ Press `?` within the TUI to show all shortcuts.
 | `enter` | Filter by the selected entry |
 | `esc` / `←` | Back |
 
+**Funnels**
+
+| Key | Action |
+|---|---|
+| `↑` `↓` / `j` `k` | Select a funnel |
+| `J` `K` / `pgup` `pgdown` | Scroll the funnel |
+| `enter` | Show the funnel (on narrow terminals) |
+| `/` | Search by name or tag |
+
+The filter of the dashboard applies to the first step of the funnel, like on the dashboard. If a comparison is set, the previous period is shown for each step.
+
 **Sessions and Journey**
 
 | Key | Action |
@@ -147,7 +159,7 @@ The packages are structured as follows:
 | Package | Description |
 |---|---|
 | `cmd/pirsch-tui` | Entry point, flags, and configuration. |
-| `internal/api` | Client for API version 2 (login, dashboards, goals, reports, funnels). |
+| `internal/api` | Client for API version 2 (login, dashboards, goals, funnels, reports). |
 | `internal/config` | Configuration file (stored credentials, last dashboard, theme). |
 | `internal/stats` | Statistics of the dashboard built on top of the report and funnel endpoints (filter, periods, panels, sessions, journey). |
 | `internal/ui` | Bubble Tea models (login, dashboard, details, sessions, journey, overlays) and the theme. |

@@ -641,6 +641,12 @@ func (o *helpOverlay) View(width, height int) string {
 			"←", "Previous step",
 			"R", "Reverse (from exit pages)",
 		),
+		"",
+		section("Funnels",
+			"↑ ↓", "Select funnel",
+			"J K / pgup pgdn", "Scroll funnel",
+			"/", "Search",
+		),
 	)
 	content := lipgloss.JoinVertical(lipgloss.Left,
 		t.Title.Render("Keyboard Shortcuts"),

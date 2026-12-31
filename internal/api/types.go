@@ -46,6 +46,27 @@ func (f Field) MarshalJSON() ([]byte, error) {
 	return json.Marshal(field(f))
 }
 
+// UnmarshalJSON implements the json.Unmarshaler interface.
+// Fields are either a plain string or an object with parameters.
+func (f *Field) UnmarshalJSON(data []byte) error {
+	var name string
+
+	if err := json.Unmarshal(data, &name); err == nil {
+		*f = Field{Name: name}
+		return nil
+	}
+
+	type field Field
+	var v field
+
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+
+	*f = Field(v)
+	return nil
+}
+
 // Filter filters a report by a dimension or combines filters using a group operator (and, or, not).
 type Filter struct {
 	Dimension *Field   `json:"dimension,omitempty"`
@@ -208,4 +229,22 @@ type Session struct {
 	ExpiresAt     time.Time `json:"expires_at"`
 	StayLoggedIn  bool      `json:"stay_logged_in"`
 	ResetPassword bool      `json:"reset_password,omitempty"`
+}
+
+// FunnelDefinition is a funnel stored on the dashboard.
+type FunnelDefinition struct {
+	ID          string                 `json:"id"`
+	Name        string                 `json:"name"`
+	Tags        []string               `json:"tags"`
+	Consecutive bool                   `json:"consecutive"`
+	Reverse     bool                   `json:"reverse"`
+	Steps       []FunnelDefinitionStep `json:"steps"`
+}
+
+// FunnelDefinitionStep is a step of a funnel.
+// The filter can be passed to the steps of a funnel request as is. The fields are the step definition as stored.
+type FunnelDefinitionStep struct {
+	Name   string         `json:"name"`
+	Filter []Filter       `json:"filter"`
+	Fields map[string]any `json:"fields"`
 }
